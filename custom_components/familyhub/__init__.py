@@ -14,7 +14,11 @@ import voluptuous as vol
 from homeassistant.components import frontend as ha_frontend, panel_custom, websocket_api
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
-from homeassistant.core import Context
+from homeassistant.core import Context, ServiceCall, SupportsResponse
+from homeassistant.helpers import config_validation as cv
+from homeassistant.util import dt as dt_util
+from homeassistant.exceptions import HomeAssistantError
+import uuid
 from homeassistant.auth.permissions.const import POLICY_READ, POLICY_CONTROL
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
@@ -323,6 +327,11 @@ async def async_setup_entry(hass, entry):
     hub = Hub(hass, entry)
     await hub.load()
     hass.data[DOMAIN] = hub
+    if not hass.services.has_service(DOMAIN, "add_task"):
+        async def handle_add_task(call):
+            return await async_add_task(hass, call)
+        hass.services.async_register(DOMAIN, "add_task", handle_add_task, schema=ADD_TASK_SCHEMA,
+                                     supports_response=SupportsResponse.OPTIONAL)
     if not hass.data.get("familyhub_static_registered"):
         hass.http.register_view(FamilyhubAssetsView())
         hass.data["familyhub_static_registered"] = True
@@ -334,6 +343,54 @@ async def async_setup_entry(hass, entry):
     )
     entry.async_on_unload(async_track_time_interval(hass, hub.refresh, timedelta(minutes=15)))
     return True
+
+
+PRIORITIES = {"none", "high", "normal", "low"}
+ADD_TASK_SCHEMA = vol.Schema({
+    vol.Required("title"): vol.All(cv.string, vol.Length(min=1, max=200)),
+    vol.Optional("notes", default=""): vol.All(cv.string, vol.Length(max=2000)),
+    vol.Optional("category", default="Haushalt"): vol.All(cv.string, vol.Length(max=60)),
+    vol.Optional("priority", default="normal"): vol.In(PRIORITIES),
+    vol.Optional("assignees", default=[]): vol.All(cv.ensure_list, [cv.string]),
+    vol.Optional("skip_if_open", default=True): cv.boolean,
+})
+
+
+async def async_add_task(hass, call: ServiceCall):
+    """Add a task from an automation, e.g. when the washing machine is done."""
+    hub = hass.data.get(DOMAIN)
+    if hub is None:
+        raise HomeAssistantError("Familyhub ist nicht geladen.")
+    data = call.data
+    title = data["title"].strip()
+    household = deepcopy(hub.values.get(HOUSEHOLD) or {"version": 1, "entries": []})
+    entries = household.setdefault("entries", [])
+    # People may be given as member-1 … member-5 or by the name shown in Familyhub.
+    names = {str(name).strip().casefold(): member for member, name in (household.get("memberNames") or {}).items() if name}
+    attendees = []
+    for person in data["assignees"]:
+        member = person if person in MEMBERS else names.get(person.strip().casefold())
+        if not member:
+            raise HomeAssistantError(f"Unbekannte Person: {person}")
+        if member not in attendees:
+            attendees.append(member)
+    if data["skip_if_open"]:
+        for row in entries:
+            if row.get("type") == "task" and not row.get("done") and row.get("title", "").strip().casefold() == title.casefold():
+                return {"created": False, "id": row["id"], "reason": "Offene Aufgabe mit diesem Titel existiert bereits."}
+    row = {
+        "id": str(uuid.uuid4()), "type": "task", "title": title, "notes": data["notes"],
+        "category": data["category"], "priority": data["priority"],
+        "date": dt_util.now().date().isoformat(), "time": "",
+        "attendees": attendees, "assignee": "", "repeat": "none",
+        "done": False, "demo": False, "source": "automation",
+    }
+    entries.append(row)
+    try:
+        await hub.write(HOUSEHOLD, household)
+    except ValueError as error:
+        raise HomeAssistantError(str(error)) from error
+    return {"created": True, "id": row["id"]}
 
 
 async def async_unload_entry(hass, entry):

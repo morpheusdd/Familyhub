@@ -4,6 +4,10 @@ Familienplaner als Seitenleisten-Panel für Home Assistant: Wochenkalender mit K
 Personenzuordnung, Essensplan (Do–Mi, verschiebbar), Aufgaben und Routinen mit „Erledigt von“,
 Alexa-Einkaufsliste und Unternehmungen.
 
+## Neu in 1.5.0
+
+- Neuer Dienst `familyhub.add_task`: Automationen können Aufgaben für heute anlegen (Titel, Notiz, Kategorie, Priorität, Zuständige per Name oder member-1 bis member-5). Gibt es schon eine offene Aufgabe mit gleichem Titel, wird keine zweite angelegt. Die Aufgabe erscheint nach spätestens 10 Sekunden ohne Neuladen.
+
 ## Neu in 1.4.9
 
 - Behoben: In Klender gelöschte einzelne Termine einer Serie (z. B. jedes zweite Wochenende) wurden teils weiter angezeigt. Die Kalender-Bibliothek übersprang Ausnahmen nicht zuverlässig.

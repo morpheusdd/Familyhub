@@ -1,0 +1,30 @@
+add_task:
+  fields:
+    title:
+      required: true
+      example: "Geschirrspüler ausräumen"
+      selector:
+        text:
+    notes:
+      selector:
+        text:
+          multiline: true
+    category:
+      default: "Haushalt"
+      selector:
+        text:
+    priority:
+      default: "normal"
+      selector:
+        select:
+          translation_key: priority
+          options: ["none", "low", "normal", "high"]
+    assignees:
+      example: "Carsten"
+      selector:
+        text:
+          multiple: true
+    skip_if_open:
+      default: true
+      selector:
+        boolean:

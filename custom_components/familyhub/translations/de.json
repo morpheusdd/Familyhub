@@ -13,5 +13,47 @@
     "abort": {
       "already_configured": "Familyhub ist bereits eingerichtet."
     }
+  },
+  "services": {
+    "add_task": {
+      "name": "Aufgabe anlegen",
+      "description": "Legt in Familyhub eine Aufgabe für heute an, z. B. wenn ein Haushaltsgerät fertig ist.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "Titel der Aufgabe."
+        },
+        "notes": {
+          "name": "Notiz",
+          "description": "Optionaler Zusatztext."
+        },
+        "category": {
+          "name": "Kategorie",
+          "description": "Kategorie der Aufgabe (Standard: Haushalt)."
+        },
+        "priority": {
+          "name": "Priorität",
+          "description": "Priorität der Aufgabe."
+        },
+        "assignees": {
+          "name": "Zuständig",
+          "description": "Namen wie in Familyhub oder member-1 bis member-5. Leer = freie Aufgabe."
+        },
+        "skip_if_open": {
+          "name": "Doppelte vermeiden",
+          "description": "Keine neue Aufgabe anlegen, wenn eine offene mit gleichem Titel existiert."
+        }
+      }
+    }
+  },
+  "selector": {
+    "priority": {
+      "options": {
+        "none": "Ohne Priorität",
+        "low": "Niedrig",
+        "normal": "Mittel",
+        "high": "Hoch"
+      }
+    }
   }
 }

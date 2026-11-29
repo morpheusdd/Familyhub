@@ -13,5 +13,47 @@
     "abort": {
       "already_configured": "Familyhub ist bereits eingerichtet."
     }
+  },
+  "services": {
+    "add_task": {
+      "name": "Add task",
+      "description": "Adds a task for today in Familyhub, e.g. when an appliance has finished.",
+      "fields": {
+        "title": {
+          "name": "Title",
+          "description": "Task title."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Optional text."
+        },
+        "category": {
+          "name": "Category",
+          "description": "Task category (default: Haushalt)."
+        },
+        "priority": {
+          "name": "Priority",
+          "description": "Task priority."
+        },
+        "assignees": {
+          "name": "Assignees",
+          "description": "Names as shown in Familyhub or member-1 … member-5. Empty = unassigned."
+        },
+        "skip_if_open": {
+          "name": "Avoid duplicates",
+          "description": "Skip if an open task with the same title exists."
+        }
+      }
+    }
+  },
+  "selector": {
+    "priority": {
+      "options": {
+        "none": "None",
+        "low": "Low",
+        "normal": "Medium",
+        "high": "High"
+      }
+    }
   }
 }
