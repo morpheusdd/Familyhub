@@ -4,6 +4,10 @@ Familienplaner als Seitenleisten-Panel für Home Assistant: Wochenkalender mit K
 Personenzuordnung, Essensplan (Do–Mi, verschiebbar), Aufgaben und Routinen mit „Erledigt von“,
 Alexa-Einkaufsliste und Unternehmungen.
 
+## Neu in 1.5.1
+
+- Tablet-Vollbild: In der Übersicht erscheint unter der Kopfzeile eine Leiste mit gleich großen Absprüngen zu Musik, Sauger, Energy Flow, Energie, Sicherheit und Netzwerk. Außerhalb des Vollbilds bleibt die Ansicht unverändert.
+
 ## Neu in 1.5.0
 
 - Neuer Dienst `familyhub.add_task`: Automationen können Aufgaben für heute anlegen (Titel, Notiz, Kategorie, Priorität, Zuständige per Name oder member-1 bis member-5). Gibt es schon eine offene Aufgabe mit gleichem Titel, wird keine zweite angelegt. Die Aufgabe erscheint nach spätestens 10 Sekunden ohne Neuladen.

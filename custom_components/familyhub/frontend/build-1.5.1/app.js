@@ -502,7 +502,7 @@ function footer(){
 }
 function settings(){
   return '<div class="grid">'+
-    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.5.0</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
+    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.5.1</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
     members.map(member=>'<div class="family-member"><label>Familienname<input name="'+member.id+'" aria-label="'+member.name+'" maxlength="45" value="'+escape(memberNames[member.id]||'')+'" placeholder="'+member.name+'"></label><div class="portrait-editor" id="portrait-'+member.id+'">'+portraitEditor(member)+'</div></div>').join('')+
     '<button class="primary" type="submit">Namen speichern</button></form></section>'+
     '<section class="panel settings"><h2>Klender abonnieren</h2><p>Kopiere in Klender unter „Termine exportieren“ den iCalendar-Link. Teilnehmernamen aus dem Abo werden mit den Namen deiner Familienmitglieder abgeglichen. Home Assistant aktualisiert Klender alle 15 Minuten, auch bei geschlossener Ansicht.</p>'+
@@ -539,7 +539,7 @@ function render(){
   const heading=overview?'Heute & nächste Woche':page==='calendar'?'Familienagenda':sectionNames[page];
   const subtitle={mealidea:'Sammle Wünsche und plane sie für eine Woche ein.',outing:'Ideen und Wünsche für eure gemeinsame Zeit.',overview:'Aufgaben, Einkäufe, Termine und Mahlzeiten an einem Ort.',task:'Weise Aufgaben zu und halte fest, wer sie erledigt hat.',buy:'Sieh deine Einkäufe nach Ladenkategorien sortiert.',calendar:'Plane Termine und markiere, wer dabei ist.',meal:'Plane Mahlzeiten und hinterlege Links zu deinen Rezepten.',routine:'Hake jeden wiederkehrenden Termin einzeln ab.',settings:'Bearbeite Familiennamen, verbinde Klender und sichere deine Daten.'}[page];
   const cta=page==='settings'?'':button('add',overview?'':page,icon('plus')+(overview?'Neuer Eintrag':sections[page].one+' hinzufügen'),'primary');
-  const hero='<section class="hero"><div><div class="eyebrow">'+escape(fullDate.format(date(today())))+'</div><h1>'+heading+'</h1><p>'+subtitle+'</p></div><div class="hero-side">'+(overview&&kiosk.on?kioskNav():'')+(overview?heroWeather():'')+(overview&&kiosk.on?'<div class="hero-clock" id="hero-clock">'+escape(clockText())+'</div>'+button('kiosk-toggle','',icon('shrink'),'kiosk-exit','Vollbild beenden'):kiosk.on?button('page','overview','← Übersicht','primary kiosk-back','Zurück zur Übersicht'):cta)+'</div></section>';
+  const hero='<section class="hero"><div><div class="eyebrow">'+escape(fullDate.format(date(today())))+'</div><h1>'+heading+'</h1><p>'+subtitle+'</p></div><div class="hero-side">'+(overview&&kiosk.on?kioskNav():'')+(overview?heroWeather():'')+(overview&&kiosk.on?'<div class="hero-clock" id="hero-clock">'+escape(clockText())+'</div>'+button('kiosk-toggle','',icon('shrink'),'kiosk-exit','Vollbild beenden'):kiosk.on?button('page','overview','← Übersicht','primary kiosk-back','Zurück zur Übersicht'):cta)+'</div>'+(overview&&kiosk.on?kioskDash():'')+'</section>';
   if(page==='settings'){$('#app').innerHTML=hero+'<div class="toolbar"></div>'+settings()+footer();return;}
   if(overview){renderOverview(hero);return;}
   const rows=visibleRows();
@@ -724,6 +724,7 @@ document.addEventListener('click',async event=>{
   if(action==='overview-event')openOverviewEvent(value);
   if(action==='kiosk-toggle')setKiosk(!kiosk.on);
   if(action==='kiosk-test-saver')showSaver('test');
+  if(action==='dashboard'&&dashLinks.some(([path])=>path===value))parent.postMessage({kind:'familyhub-navigate',path:value},location.origin);
   if(action==='edit'){$('#event-details').close();openEditor('',value);}
   if(action==='remove-demo')confirm('Beispieldaten entfernen?','Deine eigenen und bearbeiteten Einträge bleiben erhalten.',()=>persist(entries.filter(row=>!row.demo),'Beispieldaten entfernt.'));
   if(action==='klender-settings'){navigate('settings');$('#klender-form input').focus();}
@@ -929,6 +930,12 @@ function setKiosk(on){
   if(!on){hideSaver();document.body.style.removeProperty('--shift-x');document.body.style.removeProperty('--shift-y');}
   if(on&&state.page!=='overview')navigate('overview');else render();
   notify(on?'Vollbild aktiv. Zum Beenden das Symbol neben der Uhr antippen.':'Vollbild beendet.');
+}
+/* Links to other Home Assistant dashboards (1.5.1). Only shown in tablet
+   fullscreen, so the normal view in Home Assistant stays unchanged. */
+const dashLinks=[['/sonos-test','music','Musik','#5dca8a'],['/dashboard-sauger','vacuum','Sauger','#4fa3ff'],['/energy-flow','bolt','Energy Flow','#f0a14a'],['/energie-verlauf','chart','Energie','#ffd166'],['/dashboard-sicherheit','shield','Sicherheit','#a78bfa'],['/dashboard-netzwerk','network','Netzwerk','#4fd1c5']];
+function kioskDash(){
+  return '<nav class="kiosk-dash" aria-label="Dashboards">'+dashLinks.map(([path,ic,label,color])=>'<button type="button" class="kiosk-dash-btn" style="--dash:'+color+'" data-action="dashboard" data-value="'+path+'">'+icon(ic)+'<span>'+label+'</span></button>').join('')+'</nav>';
 }
 function kioskNav(){
   const items=[['calendar','calendar','Familienkalender'],['meal','meal','Essensplan'],['task','check','Aufgaben'],['buy','cart','Einkäufe'],['outing','outing','Unternehmungen']];

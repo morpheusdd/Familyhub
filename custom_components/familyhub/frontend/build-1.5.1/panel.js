@@ -1,4 +1,4 @@
-const FH_VERSION='1.5.0';
+const FH_VERSION='1.5.1';
 // Stable element name: an older backend that has not restarted yet still finds the panel.
 const FH_TAG='familyhub-panel';
 const ACTIONS=['snapshot','write','calendar','calendar_remove','shopping/list','shopping/add','shopping/check','settings/todo','weather','settings/weather'];
@@ -49,6 +49,13 @@ class FamilyhubPanel extends HTMLElement {
     this.listener=async event=>{
       if(event.origin!==location.origin||event.source!==this.frame?.contentWindow)return;
       if(event.data?.kind==='familyhub-kiosk'){this.setKiosk(!!event.data.on);return;}
+      if(event.data?.kind==='familyhub-navigate'){
+        const path=event.data.path;
+        if(typeof path!=='string'||!/^\/[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(path))return;
+        history.pushState(null,'',path);
+        window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));
+        return;
+      }
       if(event.data?.kind!=='familyhub-request')return;
       const {id,action,payload}=event.data;
       if(typeof id!=='string'||!ACTIONS.includes(action))return;
