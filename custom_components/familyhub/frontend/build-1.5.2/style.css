@@ -295,13 +295,13 @@ body.kiosk .hero .eyebrow{margin-bottom:4px}
 /* ---------- 1.4.0: Bildschirmschoner & Nachtmodus ---------- */
 #saver{position:fixed;inset:0;z-index:50;background:#000;color:#e9eef7;cursor:pointer;touch-action:none;overflow:hidden}
 #saver[hidden]{display:none}
-#saver .saver-box{position:absolute;transform:translate(-50%,-50%);text-align:center;transition:left 3s ease-in-out,top 3s ease-in-out;max-width:min(560px,90vw)}
+#saver .saver-box{position:absolute;transform:translate(-50%,-50%);text-align:center;transition:left 3s ease-in-out,top 3s ease-in-out;max-width:min(680px,90vw)}
 #saver .saver-clock{font-size:clamp(64px,11vw,140px);font-weight:700;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
 #saver .saver-date{font-size:clamp(15px,1.8vw,22px);color:#9aa6ba;margin-top:8px}
 #saver .saver-weather{font-size:clamp(20px,2.4vw,30px);margin-top:14px}
 #saver .saver-weather small{font-size:.6em;color:#9aa6ba}
-#saver .saver-line{font-size:clamp(15px,1.7vw,20px);margin-top:16px;color:#c9d3e3}
-#saver .saver-events{list-style:none;padding:0;margin:12px 0 0;font-size:clamp(14px,1.5vw,18px);color:#c9d3e3;display:grid;gap:5px}
+#saver .saver-line{font-size:clamp(19px,2.2vw,26px);margin-top:16px;color:#c9d3e3}
+#saver .saver-events{list-style:none;padding:0;margin:12px 0 0;font-size:clamp(18px,2vw,24px);color:#c9d3e3;display:grid;gap:5px}
 #saver .saver-events b{color:var(--accent);font-weight:700;margin-right:6px}
 #saver .saver-hint{margin-top:22px;font-size:11px;color:#5d6778;letter-spacing:1px;text-transform:uppercase}
 #saver.night{background:#000}
@@ -385,7 +385,7 @@ body.kiosk[data-page="overview"] .hero-side{gap:10px}
 /* 1.5.1: dashboard links, tablet fullscreen only */
 body.kiosk[data-page="overview"] .hero{flex-wrap:wrap;row-gap:10px}
 .kiosk-dash{flex:1 0 100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding-top:10px;border-top:1px solid #ffffff1f}
-.kiosk-dash-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--dash) 45%,transparent);background:color-mix(in srgb,var(--dash) 13%,transparent);color:var(--text);font-size:14px;font-weight:650}
+.kiosk-dash-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid var(--dash-line);background:var(--dash-bg);color:var(--text);font-size:14px;font-weight:650}
 .kiosk-dash-btn svg{width:20px;height:20px;color:var(--dash);flex:none}
 .kiosk-dash-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kiosk-dash-btn:hover,.kiosk-dash-btn:focus-visible{border-color:var(--dash)}
