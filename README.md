@@ -4,6 +4,10 @@ Familienplaner als Seitenleisten-Panel für Home Assistant: Wochenkalender mit K
 Personenzuordnung, Essensplan (Do–Mi, verschiebbar), Aufgaben und Routinen mit „Erledigt von“,
 Alexa-Einkaufsliste und Unternehmungen.
 
+## Neu in 1.5.4
+
+- Absprung „Energie“ führt zum Dashboard „Energie (Tablet)“ (Energie-Karten von Home Assistant mit Rückweg zum Family Hub).
+
 ## Neu in 1.5.3
 
 - Tablet-Vollbild: Button „Neuer Eintrag“ in der Übersicht und „… hinzufügen“ auf allen Unterseiten.
