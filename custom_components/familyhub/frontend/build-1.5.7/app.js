@@ -502,7 +502,7 @@ function footer(){
 }
 function settings(){
   return '<div class="grid">'+
-    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.5.6</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
+    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.5.7</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
     members.map(member=>'<div class="family-member"><label>Familienname<input name="'+member.id+'" aria-label="'+member.name+'" maxlength="45" value="'+escape(memberNames[member.id]||'')+'" placeholder="'+member.name+'"></label><div class="portrait-editor" id="portrait-'+member.id+'">'+portraitEditor(member)+'</div></div>').join('')+
     '<button class="primary" type="submit">Namen speichern</button></form></section>'+
     '<section class="panel settings"><h2>Klender abonnieren</h2><p>Kopiere in Klender unter „Termine exportieren“ den iCalendar-Link. Teilnehmernamen aus dem Abo werden mit den Namen deiner Familienmitglieder abgeglichen. Home Assistant aktualisiert Klender alle 15 Minuten, auch bei geschlossener Ansicht.</p>'+
@@ -970,6 +970,17 @@ document.addEventListener('submit',event=>{
   Object.assign(kiosk,{shift:data.has('shift'),nightMode:data.has('nightMode'),nightStart:start,nightEnd:end,saverMinutes:minutes,returnMinutes:back});
   saveKiosk();notify('Tablet-Einstellungen gespeichert (nur dieses Gerät).');
 });
+let nowPlaying=null;
+window.addEventListener('message',event=>{
+  if(event.origin!==location.origin||event.source!==parent||event.data?.kind!=='familyhub-media')return;
+  nowPlaying=event.data.media||null;
+  updateSaver();
+});
+function saverMusic(){
+  if(!nowPlaying)return '';
+  return '<div class="saver-music" data-saver-music>'+(nowPlaying.picture?'<img src="'+escape(nowPlaying.picture)+'" alt="">':'<span class="saver-music-icon">♪</span>')+
+    '<div><b>'+escape(nowPlaying.title)+'</b>'+(nowPlaying.artist?'<small>'+escape(nowPlaying.artist)+'</small>':'')+'</div></div>';
+}
 function saverHTML(){
   const now=today();
   const clock=clockText();
@@ -987,7 +998,7 @@ function saverHTML(){
     (saverMode==='night'?'':
       (meals.length?'<div class="saver-line">🍽️ '+escape(meals.join(', '))+'</div>':'')+
       (events.length?'<ul class="saver-events">'+events.map(row=>'<li><b>'+escape(row.date===now?(row.time||'Heute'):'Morgen'+(row.time?' '+row.time:''))+'</b> '+escape(row.title)+'</li>').join('')+'</ul>':'')+
-      (tasks.length?'<ul class="saver-tasks">'+tasks.map(row=>'<li><b>Aufgabe</b> '+escape(row.title)+'</li>').join('')+'</ul>':''))+
+      (tasks.length?'<ul class="saver-tasks">'+tasks.map(row=>'<li><b>Aufgabe</b> '+escape(row.title)+'</li>').join('')+'</ul>':'')+saverMusic())+
     '<div class="saver-hint">Tippen zum Aufwecken</div>';
 }
 function placeSaver(box){
@@ -1004,6 +1015,8 @@ function showSaver(mode){
       event.preventDefault();event.stopPropagation();
       if(saverMode==='night')wakeUntil=Date.now()+2*60*1000;
       lastActivity=Date.now();hideSaver();
+      // Tapping the song opens the Sonos dashboard.
+      if(event.target.closest&&event.target.closest('[data-saver-music]'))parent.postMessage({kind:'familyhub-navigate',path:'/sonos-test'},location.origin);
     });
     document.body.append(layer);
   }

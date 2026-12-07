@@ -4,6 +4,10 @@ Familienplaner als Seitenleisten-Panel für Home Assistant: Wochenkalender mit K
 Personenzuordnung, Essensplan (Do–Mi, verschiebbar), Aufgaben und Routinen mit „Erledigt von“,
 Alexa-Einkaufsliste und Unternehmungen.
 
+## Neu in 1.5.7
+
+- Bildschirmschoner zeigt den gerade laufenden Sonos-Titel mit Cover; Antippen öffnet das Sonos-Dashboard.
+
 ## Neu in 1.5.6
 
 - Tablet-Vollbild: „Neuer Eintrag“ nur noch auf den Unterseiten (dort mit passender Kategorie).

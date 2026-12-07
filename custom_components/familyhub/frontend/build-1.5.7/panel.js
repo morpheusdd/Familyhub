@@ -1,4 +1,4 @@
-const FH_VERSION='1.5.6';
+const FH_VERSION='1.5.7';
 // Stable element name: an older backend that has not restarted yet still finds the panel.
 const FH_TAG='familyhub-panel';
 const ACTIONS=['snapshot','write','calendar','calendar_remove','shopping/list','shopping/add','shopping/check','settings/todo','weather','settings/weather'];
@@ -7,6 +7,19 @@ class FamilyhubPanel extends HTMLElement {
   set hass(value) {
     this._hass=value;
     if(this.isConnected&&!this.frame)this.start();
+    this.sendMedia();
+  }
+  // Now playing (Sonos) for the screensaver. Music Assistant copies ("_2") and Echos are skipped.
+  sendMedia(){
+    if(!this.frame||!this._hass)return;
+    const players=Object.values(this._hass.states).filter(st=>st.entity_id.startsWith('media_player.')&&st.state==='playing'&&st.attributes.media_title&&!/_\d+$/.test(st.entity_id)&&!/echo/.test(st.entity_id));
+    players.sort((a,b)=>(b.attributes.group_members||[]).length-(a.attributes.group_members||[]).length);
+    const p=players[0];
+    const media=p?{title:p.attributes.media_title,artist:p.attributes.media_artist||p.attributes.media_album_name||'',picture:p.attributes.entity_picture||'',room:p.attributes.friendly_name||''}:null;
+    const key=JSON.stringify(media);
+    if(key===this.mediaKey)return;
+    this.mediaKey=key;
+    this.frame.contentWindow?.postMessage({kind:'familyhub-media',media},location.origin);
   }
   connectedCallback(){
     if(this._hass&&!this.frame)this.start();
@@ -18,6 +31,7 @@ class FamilyhubPanel extends HTMLElement {
     this.frame=document.createElement('iframe');
     this.frame.src='/familyhub-assets/build-'+FH_VERSION+'/index.html';
     this.frame.title='Familyhub';
+    this.frame.addEventListener('load',()=>{this.mediaKey=undefined;this.sendMedia();});
     this.frame.allow='fullscreen; screen-wake-lock';
     this.frame.setAttribute('allowfullscreen','');
     this.frame.style.cssText='border:0;width:100%;height:100%;display:block';
