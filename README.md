@@ -4,6 +4,11 @@ Familienplaner als Seitenleisten-Panel für Home Assistant: Wochenkalender mit K
 Personenzuordnung, Essensplan (Do–Mi, verschiebbar), Aufgaben und Routinen mit „Erledigt von“,
 Alexa-Einkaufsliste und Unternehmungen.
 
+## Neu in 1.5.6
+
+- Tablet-Vollbild: „Neuer Eintrag“ nur noch auf den Unterseiten (dort mit passender Kategorie).
+- Bildschirmschoner zeigt Termine und Aufgaben auch beim Test aus den Einstellungen.
+
 ## Neu in 1.5.5
 
 - Tablet-Einstellungen: Bildschirmschoner- und Rücksprungzeit als Auswahlliste, ohne Bildschirmtastatur bedienbar.
