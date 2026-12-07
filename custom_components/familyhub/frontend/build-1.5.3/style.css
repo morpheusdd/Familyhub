@@ -390,3 +390,8 @@ body.kiosk[data-page="overview"] .hero{flex-wrap:wrap;row-gap:10px}
 .kiosk-dash-btn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kiosk-dash-btn:hover,.kiosk-dash-btn:focus-visible{border-color:var(--dash)}
 @media(max-width:760px){.kiosk-dash{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* 1.5.3: add button in tablet fullscreen, today's tasks in the screensaver */
+body.kiosk .hero-side .kiosk-add{font-size:15px;padding:11px 16px}
+#saver .saver-tasks{list-style:none;padding:0;margin:12px 0 0;font-size:clamp(18px,2vw,24px);color:#c9d3e3;display:grid;gap:5px}
+#saver .saver-tasks b{color:var(--warn);font-weight:700;margin-right:6px}

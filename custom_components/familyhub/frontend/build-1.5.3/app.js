@@ -502,7 +502,7 @@ function footer(){
 }
 function settings(){
   return '<div class="grid">'+
-    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.5.2</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
+    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.5.3</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
     members.map(member=>'<div class="family-member"><label>Familienname<input name="'+member.id+'" aria-label="'+member.name+'" maxlength="45" value="'+escape(memberNames[member.id]||'')+'" placeholder="'+member.name+'"></label><div class="portrait-editor" id="portrait-'+member.id+'">'+portraitEditor(member)+'</div></div>').join('')+
     '<button class="primary" type="submit">Namen speichern</button></form></section>'+
     '<section class="panel settings"><h2>Klender abonnieren</h2><p>Kopiere in Klender unter „Termine exportieren“ den iCalendar-Link. Teilnehmernamen aus dem Abo werden mit den Namen deiner Familienmitglieder abgeglichen. Home Assistant aktualisiert Klender alle 15 Minuten, auch bei geschlossener Ansicht.</p>'+
@@ -539,7 +539,7 @@ function render(){
   const heading=overview?'Heute & nächste Woche':page==='calendar'?'Familienagenda':sectionNames[page];
   const subtitle={mealidea:'Sammle Wünsche und plane sie für eine Woche ein.',outing:'Ideen und Wünsche für eure gemeinsame Zeit.',overview:'Aufgaben, Einkäufe, Termine und Mahlzeiten an einem Ort.',task:'Weise Aufgaben zu und halte fest, wer sie erledigt hat.',buy:'Sieh deine Einkäufe nach Ladenkategorien sortiert.',calendar:'Plane Termine und markiere, wer dabei ist.',meal:'Plane Mahlzeiten und hinterlege Links zu deinen Rezepten.',routine:'Hake jeden wiederkehrenden Termin einzeln ab.',settings:'Bearbeite Familiennamen, verbinde Klender und sichere deine Daten.'}[page];
   const cta=page==='settings'?'':button('add',overview?'':page,icon('plus')+(overview?'Neuer Eintrag':sections[page].one+' hinzufügen'),'primary');
-  const hero='<section class="hero"><div><div class="eyebrow">'+escape(fullDate.format(date(today())))+'</div><h1>'+heading+'</h1><p>'+subtitle+'</p></div><div class="hero-side">'+(overview&&kiosk.on?kioskNav():'')+(overview?heroWeather():'')+(overview&&kiosk.on?'<div class="hero-clock" id="hero-clock">'+escape(clockText())+'</div>'+button('kiosk-toggle','',icon('shrink'),'kiosk-exit','Vollbild beenden'):kiosk.on?button('page','overview','← Übersicht','primary kiosk-back','Zurück zur Übersicht'):cta)+'</div>'+(overview&&kiosk.on?kioskDash():'')+'</section>';
+  const hero='<section class="hero"><div><div class="eyebrow">'+escape(fullDate.format(date(today())))+'</div><h1>'+heading+'</h1><p>'+subtitle+'</p></div><div class="hero-side">'+(kiosk.on&&cta?cta.replace('class="primary"','class="primary kiosk-add"'):'')+(overview&&kiosk.on?kioskNav():'')+(overview?heroWeather():'')+(overview&&kiosk.on?'<div class="hero-clock" id="hero-clock">'+escape(clockText())+'</div>'+button('kiosk-toggle','',icon('shrink'),'kiosk-exit','Vollbild beenden'):kiosk.on?button('page','overview','← Übersicht','primary kiosk-back','Zurück zur Übersicht'):cta)+'</div>'+(overview&&kiosk.on?kioskDash():'')+'</section>';
   if(page==='settings'){$('#app').innerHTML=hero+'<div class="toolbar"></div>'+settings()+footer();return;}
   if(overview){renderOverview(hero);return;}
   const rows=visibleRows();
@@ -933,7 +933,7 @@ function setKiosk(on){
 }
 /* Links to other Home Assistant dashboards (1.5.1). Only shown in tablet
    fullscreen, so the normal view in Home Assistant stays unchanged. */
-const dashLinks=[['/sonos-test','music','Musik','#5dca8a'],['/dashboard-sauger','vacuum','Sauger','#4fa3ff'],['/energy-flow','bolt','Energy Flow','#f0a14a'],['/energie-verlauf','chart','Energie','#ffd166'],['/dashboard-sicherheit','shield','Sicherheit','#a78bfa'],['/dashboard-netzwerk','network','Netzwerk','#4fd1c5']];
+const dashLinks=[['/sonos-test','music','Musik','#5dca8a'],['/dashboard-sauger','vacuum','Sauger','#4fa3ff'],['/energy-flow','bolt','Energy Flow','#f0a14a'],['/energy','chart','Energie','#ffd166'],['/dashboard-sicherheit','shield','Sicherheit','#a78bfa'],['/dashboard-netzwerk','network','Netzwerk','#4fd1c5']];
 function kioskDash(){
   return '<nav class="kiosk-dash" aria-label="Dashboards">'+dashLinks.map(([path,ic,label,color])=>'<button type="button" class="kiosk-dash-btn" style="--dash:'+color+';--dash-bg:'+color+'22;--dash-line:'+color+'73" data-action="dashboard" data-value="'+path+'">'+icon(ic)+'<span>'+label+'</span></button>').join('')+'</nav>';
 }
@@ -969,12 +969,14 @@ function saverHTML(){
   const clock=clockText();
   const events=visibleRows().filter(row=>row.type==='calendar'&&!row.done&&isUpcoming(row,now,clock)&&row.date<=shift(now,1)).slice(0,4);
   const meals=entries.filter(row=>row.type==='meal'&&row.date===now).map(row=>row.title);
+  const tasks=visibleRows().filter(row=>['task','routine'].includes(row.type)&&!row.done&&row.date&&row.date<=now).slice(0,4);
   const todayWeather=weather?weatherFor(now):null;
   return '<div class="saver-clock">'+escape(clock)+'</div><div class="saver-date">'+escape(fullDate.format(date(now)))+'</div>'+
     (weather?'<div class="saver-weather">'+weatherIcon(weather.condition)+' '+roundTemp(weather.temperature)+(todayWeather?' <small>'+roundTemp(todayWeather.temperature)+' / '+roundTemp(todayWeather.templow)+'</small>':'')+'</div>':'')+
     (saverMode==='night'?'':
       (meals.length?'<div class="saver-line">🍽️ '+escape(meals.join(', '))+'</div>':'')+
-      (events.length?'<ul class="saver-events">'+events.map(row=>'<li><b>'+escape(row.date===now?(row.time||'Heute'):'Morgen'+(row.time?' '+row.time:''))+'</b> '+escape(row.title)+'</li>').join('')+'</ul>':''))+
+      (events.length?'<ul class="saver-events">'+events.map(row=>'<li><b>'+escape(row.date===now?(row.time||'Heute'):'Morgen'+(row.time?' '+row.time:''))+'</b> '+escape(row.title)+'</li>').join('')+'</ul>':'')+
+      (tasks.length?'<ul class="saver-tasks">'+tasks.map(row=>'<li><b>Aufgabe</b> '+escape(row.title)+'</li>').join('')+'</ul>':''))+
     '<div class="saver-hint">Tippen zum Aufwecken</div>';
 }
 function placeSaver(box){
@@ -1010,6 +1012,8 @@ function kioskTick(){
   if(saverTest)return;
   if(!kiosk.on){if(saverMode)hideSaver();return;}
   const idle=Date.now()-lastActivity;
+  // A dialog left open (e.g. someone walked away) must not keep the screen on forever.
+  if(idle>10*60*1000)document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   const busy=!!document.querySelector('dialog[open]')||isMoving();
   // On a sub page, go back to the overview after a while without touch.
   const typing=document.activeElement?.matches?.('input,textarea,select');

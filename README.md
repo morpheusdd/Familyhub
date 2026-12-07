@@ -4,6 +4,13 @@ Familienplaner als Seitenleisten-Panel für Home Assistant: Wochenkalender mit K
 Personenzuordnung, Essensplan (Do–Mi, verschiebbar), Aufgaben und Routinen mit „Erledigt von“,
 Alexa-Einkaufsliste und Unternehmungen.
 
+## Neu in 1.5.3
+
+- Tablet-Vollbild: Button „Neuer Eintrag“ in der Übersicht und „… hinzufügen“ auf allen Unterseiten.
+- Bildschirmschoner zeigt zusätzlich die heute fälligen Aufgaben (gekennzeichnet als „Aufgabe“).
+- Ein offen gelassener Dialog verhindert den Bildschirmschoner nicht mehr: nach 10 Minuten ohne Berührung wird er geschlossen.
+- Absprung „Energie“ führt jetzt zum Energie-Dashboard von Home Assistant.
+
 ## Neu in 1.5.2
 
 - Bildschirmschoner: Essen und Termine eine Stufe größer und besser lesbar.
