@@ -4,6 +4,11 @@ Familienplaner als Seitenleisten-Panel für Home Assistant: Wochenkalender mit K
 Personenzuordnung, Essensplan (Do–Mi, verschiebbar), Aufgaben und Routinen mit „Erledigt von“,
 Alexa-Einkaufsliste und Unternehmungen.
 
+## Neu in 1.5.5
+
+- Tablet-Einstellungen: Bildschirmschoner- und Rücksprungzeit als Auswahlliste, ohne Bildschirmtastatur bedienbar.
+- Standard für den Bildschirmschoner jetzt 5 Minuten.
+
 ## Neu in 1.5.4
 
 - Absprung „Energie“ führt zum Dashboard „Energie (Tablet)“ (Energie-Karten von Home Assistant mit Rückweg zum Family Hub).

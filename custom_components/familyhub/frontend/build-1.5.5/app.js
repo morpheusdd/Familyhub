@@ -502,7 +502,7 @@ function footer(){
 }
 function settings(){
   return '<div class="grid">'+
-    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.5.4</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
+    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.5.5</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
     members.map(member=>'<div class="family-member"><label>Familienname<input name="'+member.id+'" aria-label="'+member.name+'" maxlength="45" value="'+escape(memberNames[member.id]||'')+'" placeholder="'+member.name+'"></label><div class="portrait-editor" id="portrait-'+member.id+'">'+portraitEditor(member)+'</div></div>').join('')+
     '<button class="primary" type="submit">Namen speichern</button></form></section>'+
     '<section class="panel settings"><h2>Klender abonnieren</h2><p>Kopiere in Klender unter „Termine exportieren“ den iCalendar-Link. Teilnehmernamen aus dem Abo werden mit den Namen deiner Familienmitglieder abgeglichen. Home Assistant aktualisiert Klender alle 15 Minuten, auch bei geschlossener Ansicht.</p>'+
@@ -906,7 +906,7 @@ $('#move-form').addEventListener('submit',async event=>{
    Settings are stored per device (localStorage), so a wall tablet can run in
    kiosk mode while phones keep the normal view. */
 const kioskKey='familyhub-kiosk-v1';
-const kioskDefaults={on:false,nightMode:true,nightStart:'22:00',nightEnd:'06:00',saverMinutes:15,shift:true,returnMinutes:2};
+const kioskDefaults={on:false,nightMode:true,nightStart:'22:00',nightEnd:'06:00',saverMinutes:5,shift:true,returnMinutes:2};
 function readKiosk(){try{return JSON.parse(localStorage.getItem(kioskKey))||{};}catch{return {};}}
 const kiosk={...kioskDefaults,...readKiosk()};
 function saveKiosk(){try{localStorage.setItem(kioskKey,JSON.stringify(kiosk));}catch{/* private mode */}}
@@ -941,6 +941,12 @@ function kioskNav(){
   const items=[['calendar','calendar','Familienkalender'],['meal','meal','Essensplan'],['task','check','Aufgaben'],['buy','cart','Einkäufe'],['outing','outing','Unternehmungen']];
   return '<nav class="kiosk-nav" aria-label="Bereiche">'+items.map(([page,ic,label])=>'<button type="button" class="kiosk-tab" data-action="page" data-value="'+page+'" aria-label="'+label+'" title="'+label+'"><span class="glyph '+page+'">'+icon(ic)+'</span></button>').join('')+'</nav>';
 }
+// Selects instead of number fields: no on-screen keyboard needed (Fire tablets in Fully often show none).
+function minuteSelect(name,values){
+  const cur=Number(kiosk[name]);
+  const list=values.includes(cur)?values:values.concat([cur]).sort((x,y)=>x-y);
+  return '<select name="'+name+'">'+list.map(v=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+(v===0?'Aus':v+' Minute'+(v===1?'':'n'))+'</option>').join('')+'</select>';
+}
 function tabletSettings(){
   const check=(name,label)=>'<label class="check-line"><input type="checkbox" name="'+name+'" '+(kiosk[name]?'checked':'')+'> '+label+'</label>';
   return '<section class="panel settings" id="tablet-settings"><h2>Tablet & Vollbild</h2><p>Gilt nur für dieses Gerät. Im Vollbild zeigt Familyhub nur die Übersicht, hält den Bildschirm wach und schützt ihn vor dem Einbrennen.</p>'+
@@ -948,8 +954,8 @@ function tabletSettings(){
     check('shift','Inhalt alle 2 Minuten minimal verschieben (gegen Einbrennen)')+
     check('nightMode','Nachtmodus: Bildschirm abdunkeln, nur Uhr anzeigen')+
     '<div class="tablet-times"><label>Nacht von<input type="time" name="nightStart" value="'+escape(kiosk.nightStart)+'"></label><label>bis<input type="time" name="nightEnd" value="'+escape(kiosk.nightEnd)+'"></label></div>'+
-    '<label>Im Vollbild zurück zur Übersicht nach (Minuten ohne Berührung, 0 = aus)<input type="number" name="returnMinutes" min="0" max="60" step="1" value="'+escape(kiosk.returnMinutes)+'"></label>'+
-    '<label>Bildschirmschoner nach (Minuten ohne Berührung, 0 = aus)<input type="number" name="saverMinutes" min="0" max="240" step="1" value="'+escape(kiosk.saverMinutes)+'"></label>'+
+    '<label>Im Vollbild zurück zur Übersicht nach (ohne Berührung)'+minuteSelect('returnMinutes',[0,1,2,3,5,10,15,30])+'</label>'+
+    '<label>Bildschirmschoner nach (ohne Berührung)'+minuteSelect('saverMinutes',[0,1,2,3,5,10,15,20,30,60])+'</label>'+
     '<div class="actions"><button class="primary" type="submit">Speichern</button>'+button('kiosk-test-saver','','Bildschirmschoner testen','ghost')+button('kiosk-toggle','',kiosk.on?'Vollbild beenden':'Vollbild starten','ghost')+'</div></form>'+
     '<p>Tipp fürs iPad: Automatische Sperre auf „Nie“ stellen (Einstellungen → Anzeige & Helligkeit) und mit „Geführter Zugriff“ die App fixieren.</p></section>';
 }
