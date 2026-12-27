@@ -242,6 +242,8 @@ function nav(id){
   const name=id==='overview'?'grid':id==='settings'?'link':sections[id].icon;
   return '<button type="button" class="nav-btn '+(state.page===id?'active':'')+'" data-action="page" data-value="'+id+'"'+' title="'+escape(sectionNames[id])+'"'+(state.page===id?' aria-current="page"':'')+'>'+icon(name)+sectionNames[id]+'</button>';
 }
+// Opens the Kochbuch, which then offers a way back.
+const kochbuchTab=()=>linked()?'<button type="button" class="nav-btn" data-action="kochbuch" title="Kochbuch">'+icon('book')+'Kochbuch</button>':'';
 function toolbar(){
   const types=pageTypes();
   const cats=[...new Set([...types.flatMap(type=>sections[type].categories),...entries.filter(row=>types.includes(row.type)).map(row=>row.category).filter(Boolean),...(types.includes('calendar')?Object.values(klenderCategories):[]),...(klender.url&&types.includes('calendar')?['Klender']:[])])].sort((a,b)=>a.localeCompare(b,'de'));
@@ -507,7 +509,7 @@ function footer(){
 }
 function settings(){
   return '<div class="grid">'+
-    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.6.0</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
+    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.6.1</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
     members.map(member=>'<div class="family-member"><label>Familienname<input name="'+member.id+'" aria-label="'+member.name+'" maxlength="45" value="'+escape(memberNames[member.id]||'')+'" placeholder="'+member.name+'"></label><div class="portrait-editor" id="portrait-'+member.id+'">'+portraitEditor(member)+'</div></div>').join('')+
     '<button class="primary" type="submit">Namen speichern</button></form></section>'+
     '<section class="panel settings"><h2>Klender abonnieren</h2><p>Kopiere in Klender unter „Termine exportieren“ den iCalendar-Link. Teilnehmernamen aus dem Abo werden mit den Namen deiner Familienmitglieder abgeglichen. Home Assistant aktualisiert Klender alle 15 Minuten, auch bei geschlossener Ansicht.</p>'+
@@ -537,7 +539,7 @@ function render(){
   const {page}=state;
   document.body.dataset.page=page;
   $('#logo').innerHTML=icon('home');
-  $('#nav').innerHTML='<div class="nav-label">HAUSHALT</div>'+['overview','calendar','meal','task','buy','outing','settings'].map(nav).join('');
+  $('#nav').innerHTML='<div class="nav-label">HAUSHALT</div>'+['overview','calendar','meal'].map(nav).join('')+kochbuchTab()+['task','buy','outing','settings'].map(nav).join('');
   $('#aside-bottom').innerHTML='<div class="nav-btn">'+icon('home')+'Home Assistant verbunden</div>';
   $('#breadcrumb').innerHTML='Haushalt <span aria-hidden="true">/</span> <b>'+sectionNames[page]+'</b>';
   const overview=page==='overview';
@@ -739,6 +741,7 @@ document.addEventListener('click',async event=>{
   if(action==='kiosk-toggle')setKiosk(!kiosk.on);
   if(action==='kiosk-test-saver')showSaver('test');
   if(action==='dashboard'&&dashLinks.some(([path])=>path===value))parent.postMessage({kind:'familyhub-navigate',path:value},location.origin);
+  if(action==='kochbuch')parent.postMessage({kind:'familyhub-navigate',path:'/kochbuch'},location.origin);
   if(action==='recipe'){const row=entries.find(item=>item.id===value);if(row&&hasRecipe(row))parent.postMessage({kind:'familyhub-navigate',path:'/kochbuch/rezept/'+row.recipe},location.origin);}
   if(action==='edit'){$('#event-details').close();openEditor('',value);}
   if(action==='remove-demo')confirm('Beispieldaten entfernen?','Deine eigenen und bearbeiteten Einträge bleiben erhalten.',()=>persist(entries.filter(row=>!row.demo),'Beispieldaten entfernt.'));
@@ -959,7 +962,9 @@ function kioskDash(){
 }
 function kioskNav(){
   const items=[['calendar','calendar','Familienkalender'],['meal','meal','Essensplan'],['task','check','Aufgaben'],['buy','cart','Einkäufe'],['outing','outing','Unternehmungen']];
-  return '<nav class="kiosk-nav" aria-label="Bereiche">'+items.map(([page,ic,label])=>'<button type="button" class="kiosk-tab" data-action="page" data-value="'+page+'" aria-label="'+label+'" title="'+label+'"><span class="glyph '+page+'">'+icon(ic)+'</span></button>').join('')+'</nav>';
+  const tabs=items.map(([page,ic,label])=>'<button type="button" class="kiosk-tab" data-action="page" data-value="'+page+'" aria-label="'+label+'" title="'+label+'"><span class="glyph '+page+'">'+icon(ic)+'</span></button>');
+  if(linked())tabs.splice(2,0,'<button type="button" class="kiosk-tab" data-action="kochbuch" aria-label="Kochbuch" title="Kochbuch"><span class="glyph kochbuch">'+icon('book')+'</span></button>');
+  return '<nav class="kiosk-nav" aria-label="Bereiche">'+tabs.join('')+'</nav>';
 }
 // Selects instead of number fields: no on-screen keyboard needed (Fire tablets in Fully often show none).
 function minuteSelect(name,values){

@@ -4,6 +4,10 @@ Familienplaner als Seitenleisten-Panel für Home Assistant: Wochenkalender mit K
 Personenzuordnung, Essensplan (Do–Mi, verschiebbar), Aufgaben und Routinen mit „Erledigt von“,
 Alexa-Einkaufsliste und Unternehmungen.
 
+## Neu in 1.6.1
+
+- Reiter „Kochbuch“ in der Navigation und als Symbol in der Kopfzeile des Wand-Tablets, sobald das Kochbuch installiert ist.
+
 ## Neu in 1.6.0
 
 - Gemeinsamer Essensplan mit dem [Kochbuch](https://github.com/morpheusdd/Kochbuch) ab Version 0.10.0: Änderungen gelten jeweils auch im anderen, ein Gericht pro Tag. Beim ersten Abgleich werden beide Pläne zusammengeführt, bei Unterschieden gilt das Kochbuch.

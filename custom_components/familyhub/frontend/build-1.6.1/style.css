@@ -407,3 +407,4 @@ body.kiosk .hero-side .kiosk-add{font-size:15px;padding:11px 16px}
 button.recipe-title,body[data-page="overview"] .week-meal button.recipe-title{display:inline-flex;gap:6px}
 .recipe-title svg{width:15px;height:15px;flex:none;color:var(--accent)}
 .recipe-title span{min-width:0;overflow-wrap:anywhere}
+.glyph.kochbuch{color:#ff9d8a;background:#ff7d6626}
