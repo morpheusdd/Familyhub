@@ -4,6 +4,10 @@ Familienplaner als Seitenleisten-Panel für Home Assistant: Wochenkalender mit K
 Personenzuordnung, Essensplan (Do–Mi, verschiebbar), Aufgaben und Routinen mit „Erledigt von“,
 Alexa-Einkaufsliste und Unternehmungen.
 
+## Neu in 1.5.8
+
+- Neuer Dienst `familyhub.complete_task`: Automationen können offene Aufgaben als erledigt markieren, z. B. wenn der Wassertank wieder voll oder der Kamera-Akku geladen ist. Titelvergleich genau, Anfang, Ende oder enthält; optional nur Aufgaben von vor heute. Es wird keine Person eingetragen.
+
 ## Neu in 1.5.7
 
 - Bildschirmschoner zeigt den gerade laufenden Sonos-Titel mit Cover; Antippen öffnet das Sonos-Dashboard.

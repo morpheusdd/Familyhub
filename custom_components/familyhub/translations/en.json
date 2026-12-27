@@ -44,6 +44,24 @@
           "description": "Skip if an open task with the same title exists."
         }
       }
+    },
+    "complete_task": {
+      "name": "Complete task",
+      "description": "Marks open Familyhub tasks as done, e.g. when the water tank is full again. No person is recorded.",
+      "fields": {
+        "title": {
+          "name": "Title",
+          "description": "Task title (case-insensitive)."
+        },
+        "match": {
+          "name": "Match",
+          "description": "How the title is compared."
+        },
+        "only_before_today": {
+          "name": "Only older tasks",
+          "description": "Only complete tasks created before today."
+        }
+      }
     }
   },
   "selector": {
@@ -53,6 +71,14 @@
         "low": "Low",
         "normal": "Medium",
         "high": "High"
+      }
+    },
+    "match": {
+      "options": {
+        "exact": "Exact",
+        "starts_with": "Starts with",
+        "ends_with": "Ends with",
+        "contains": "Contains"
       }
     }
   }

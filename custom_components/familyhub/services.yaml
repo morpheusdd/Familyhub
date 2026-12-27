@@ -28,3 +28,20 @@ add_task:
       default: true
       selector:
         boolean:
+complete_task:
+  fields:
+    title:
+      required: true
+      example: "Dreame: Frischwasser auffüllen"
+      selector:
+        text:
+    match:
+      default: "exact"
+      selector:
+        select:
+          translation_key: match
+          options: ["exact", "starts_with", "ends_with", "contains"]
+    only_before_today:
+      default: false
+      selector:
+        boolean:

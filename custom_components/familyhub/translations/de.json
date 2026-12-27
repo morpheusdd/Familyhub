@@ -44,6 +44,24 @@
           "description": "Keine neue Aufgabe anlegen, wenn eine offene mit gleichem Titel existiert."
         }
       }
+    },
+    "complete_task": {
+      "name": "Aufgabe erledigen",
+      "description": "Markiert offene Familyhub-Aufgaben als erledigt, z. B. wenn der Wassertank wieder voll ist. Es wird keine Person eingetragen.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "Titel der Aufgabe (Groß-/Kleinschreibung egal)."
+        },
+        "match": {
+          "name": "Vergleich",
+          "description": "Wie der Titel verglichen wird."
+        },
+        "only_before_today": {
+          "name": "Nur ältere Aufgaben",
+          "description": "Nur Aufgaben erledigen, die vor heute angelegt wurden."
+        }
+      }
     }
   },
   "selector": {
@@ -53,6 +71,14 @@
         "low": "Niedrig",
         "normal": "Mittel",
         "high": "Hoch"
+      }
+    },
+    "match": {
+      "options": {
+        "exact": "Genau",
+        "starts_with": "Beginnt mit",
+        "ends_with": "Endet mit",
+        "contains": "Enthält"
       }
     }
   }

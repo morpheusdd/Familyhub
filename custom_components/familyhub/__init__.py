@@ -332,6 +332,11 @@ async def async_setup_entry(hass, entry):
             return await async_add_task(hass, call)
         hass.services.async_register(DOMAIN, "add_task", handle_add_task, schema=ADD_TASK_SCHEMA,
                                      supports_response=SupportsResponse.OPTIONAL)
+    if not hass.services.has_service(DOMAIN, "complete_task"):
+        async def handle_complete_task(call):
+            return await async_complete_task(hass, call)
+        hass.services.async_register(DOMAIN, "complete_task", handle_complete_task, schema=COMPLETE_TASK_SCHEMA,
+                                     supports_response=SupportsResponse.OPTIONAL)
     if not hass.data.get("familyhub_static_registered"):
         hass.http.register_view(FamilyhubAssetsView())
         hass.data["familyhub_static_registered"] = True
@@ -391,6 +396,51 @@ async def async_add_task(hass, call: ServiceCall):
     except ValueError as error:
         raise HomeAssistantError(str(error)) from error
     return {"created": True, "id": row["id"]}
+
+
+MATCH_MODES = {"exact", "starts_with", "ends_with", "contains"}
+COMPLETE_TASK_SCHEMA = vol.Schema({
+    vol.Required("title"): vol.All(cv.string, vol.Length(min=1, max=200)),
+    vol.Optional("match", default="exact"): vol.In(MATCH_MODES),
+    vol.Optional("only_before_today", default=False): cv.boolean,
+})
+
+
+async def async_complete_task(hass, call: ServiceCall):
+    """Mark open tasks as done from an automation, e.g. when the water tank is full again.
+
+    No person is recorded: the device reported it, nobody ticked it off.
+    """
+    hub = hass.data.get(DOMAIN)
+    if hub is None:
+        raise HomeAssistantError("Familyhub ist nicht geladen.")
+    data = call.data
+    wanted = data["title"].strip().casefold()
+    test = {
+        "exact": lambda title: title == wanted,
+        "starts_with": lambda title: title.startswith(wanted),
+        "ends_with": lambda title: title.endswith(wanted),
+        "contains": lambda title: wanted in title,
+    }[data["match"]]
+    today = dt_util.now().date().isoformat()
+    household = deepcopy(hub.values.get(HOUSEHOLD) or {"version": 1, "entries": []})
+    done = []
+    for row in household.get("entries", []):
+        if row.get("type") != "task" or row.get("done"):
+            continue
+        if not test(str(row.get("title", "")).strip().casefold()):
+            continue
+        # Lets the bins automation finish yesterday's task without touching one made today.
+        if data["only_before_today"] and str(row.get("date") or today) >= today:
+            continue
+        row.update({"done": True, "completedBy": "", "completedByList": [], "completedOn": today, "completedAuto": True})
+        done.append(row["title"])
+    if done:
+        try:
+            await hub.write(HOUSEHOLD, household)
+        except ValueError as error:
+            raise HomeAssistantError(str(error)) from error
+    return {"completed": len(done), "titles": done}
 
 
 async def async_unload_entry(hass, entry):
