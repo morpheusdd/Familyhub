@@ -29,7 +29,8 @@ let entries=[],memberNames={},editing,completionId,completionDay,toastTimeout,co
 try{({entries,memberNames}=readHousehold());}catch{notify('Gespeicherte Daten konnten nicht geladen werden.');}
 function notify(message){clearTimeout(toastTimeout);$('#toast').textContent=message;toastTimeout=setTimeout(()=>$('#toast').textContent='',4100);}
 async function persist(next,message,names=memberNames){
-  try{await writeHousehold(next,names);entries=next;memberNames=names;render();if(message)notify(message);return true;}
+  // The server may add details, e.g. the recipe that belongs to a dish.
+  try{await writeHousehold(next,names);({entries,memberNames}=readHousehold());render();if(message)notify(message);return true;}
   catch(error){notify(error.message||'Speichern fehlgeschlagen.');return false;}
 }
 let avatars={};
@@ -272,6 +273,10 @@ function calendarRow(row,grouped){
     (meta?'<div class="row-meta">'+meta+'</div>':'')+(row.notes?'<div class="note">'+escape(row.notes)+'</div>':'')+
     '</div><div class="event-actions">'+attendeeAvatars(row.attendees)+check+action+(row.localMove?button('restore-calendar-move',row.id,'↶','icon','Klender-Originaldatum wiederherstellen'):'')+'</div></div>';
 }
+const linked=()=>!!getSnapshot().kochbuch;
+const hasRecipe=row=>row.type==='meal'&&linked()&&/^[a-z0-9]+$/.test(row.recipe||'');
+// A dish with a recipe opens it in the Kochbuch, any other entry the editor.
+const mealTitle=row=>hasRecipe(row)?button('recipe',row.id,icon('book')+'<span>'+escape(row.title)+'</span>','row-title recipe-title','Rezept öffnen: '+row.title):button('edit',row.id,escape(row.title),'row-title');
 function rowHTML(row,grouped){
   if(row.source==='alexa')return shoppingRow(row);
   if(row.type==='calendar')return calendarRow(row,grouped);
@@ -284,7 +289,7 @@ function rowHTML(row,grouped){
       : ['mealidea','outing'].includes(row.type)?memberBadge(row.suggestedBy,'Vorgeschlagen von: '):'';
   const late=!row.done&&row.date&&row.date<today()&&['task','buy','routine'].includes(row.type);
   const link=['meal','mealidea','outing'].includes(row.type)?safeURL(row.url):'';
-  return '<div class="row '+(row.done?'done':'')+'" data-row-id="'+escape(row.id)+'">'+(row.type==='meal'?moveHandle(row):'')+'<input type="checkbox" data-check="'+escape(row.id)+'" data-day="'+escape(row.date)+'" aria-label="'+escape(row.title)+' als '+(row.done?'offen':'erledigt')+' markieren" '+(row.done?'checked':'')+'><div class="row-main">'+button('edit',row.id,escape(row.title),'row-title')+
+  return '<div class="row '+(row.done?'done':'')+'" data-row-id="'+escape(row.id)+'">'+(row.type==='meal'?moveHandle(row):'')+'<input type="checkbox" data-check="'+escape(row.id)+'" data-day="'+escape(row.date)+'" aria-label="'+escape(row.title)+' als '+(row.done?'offen':'erledigt')+' markieren" '+(row.done?'checked':'')+'><div class="row-main">'+mealTitle(row)+
     (meta?'<div class="row-meta">'+meta+'</div>':'')+(people?'<div class="member-tags">'+people+'</div>':'')+(row.notes?'<div class="note">'+escape(row.notes)+'</div>':'')+
     (row.type==='mealidea'?button('plan-idea',row.id,'Einplanen','ghost'):'')+
     (link?'<a class="note" href="'+escape(link)+'" target="_blank" rel="noopener noreferrer">Rezept öffnen ↗</a>':'')+'</div><div class="pills">'+
@@ -464,7 +469,7 @@ function renderOverview(hero){
   for(let day=start;day<=end;day=shift(day,1)){
     const dishes=meals.filter(row=>row.date===day);
     mealRows+='<div class="week-meal '+(day===today()?'current':'')+'" data-drop-kind="meal" data-drop-day="'+day+'"><time>'+dayDate.format(date(day))+'</time><div>'+
-      (dishes.length?dishes.map(row=>'<div class="move-meal" data-row-id="'+escape(row.id)+'">'+moveHandle(row)+button('edit',row.id,escape(row.title),'row-title')+'</div>').join(''):'<span class="muted">Noch offen</span>')+'</div></div>';
+      (dishes.length?dishes.map(row=>'<div class="move-meal" data-row-id="'+escape(row.id)+'">'+moveHandle(row)+mealTitle(row)+'</div>').join(''):'<span class="muted">Noch offen</span>')+'</div></div>';
   }
   $('#app').innerHTML=hero+'<div class="weekly-overview">'+
     '<section class="panel overview-calendar"><div class="panel-head">'+glyph('calendar')+'<h2>Familienkalender</h2><span class="overview-range">'+escape(shortDate.format(date(today()))+' – '+shortDate.format(date(last)))+'</span>'+button('page','calendar',icon('arrow'),'icon','Familienkalender öffnen')+'</div><div class="overview-days">'+days+'</div></section>'+
@@ -502,7 +507,7 @@ function footer(){
 }
 function settings(){
   return '<div class="grid">'+
-    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.5.8</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
+    '<section class="panel settings"><h2>Familienmitglieder</h2><p>Familyhub 1.6.0</p><p>Die Namen gelten im Kalender und in der Aufgabenliste. Profilbilder werden in Home Assistant gespeichert.</p><form id="family-form" class="family-form">'+
     members.map(member=>'<div class="family-member"><label>Familienname<input name="'+member.id+'" aria-label="'+member.name+'" maxlength="45" value="'+escape(memberNames[member.id]||'')+'" placeholder="'+member.name+'"></label><div class="portrait-editor" id="portrait-'+member.id+'">'+portraitEditor(member)+'</div></div>').join('')+
     '<button class="primary" type="submit">Namen speichern</button></form></section>'+
     '<section class="panel settings"><h2>Klender abonnieren</h2><p>Kopiere in Klender unter „Termine exportieren“ den iCalendar-Link. Teilnehmernamen aus dem Abo werden mit den Namen deiner Familienmitglieder abgeglichen. Home Assistant aktualisiert Klender alle 15 Minuten, auch bei geschlossener Ansicht.</p>'+
@@ -560,7 +565,8 @@ function formFields(type,row={}){
   const required=['calendar','meal','routine'].includes(type);
   const cats=[...new Set([...def.categories,...entries.filter(item=>item.type===type).map(item=>item.category).filter(Boolean)])];
   $('#fields').innerHTML='<label class="full">Bereich<select name="type" '+(editing.id||editing.fixed?'disabled':'')+'>'+Object.entries(sections).map(([id,s])=>option(id,s.name,type)).join('')+'</select></label>'+
-    field('title','Titel','text',row.title,'required maxlength="140"',true)+
+    field('title','Titel','text',row.title,'required maxlength="140"'+(type==='meal'&&linked()?' list="recipe-names" autocomplete="off"':''),true)+
+    (type==='meal'&&linked()?'<datalist id="recipe-names"></datalist>':'')+
     field('date',type==='routine'?'Erster Termin':required?'Datum':'Fällig am','date',row.date??(['buy','mealidea','outing'].includes(type)?'':state.anchor),required?'required':'')+
     '<label>Priorität<select name="priority">'+Object.entries(priorities).map(([id,label])=>option(id,label,row.priority||(['task','routine','outing'].includes(type)?'none':'normal'))).join('')+'</select></label>'+
     (type==='buy'
@@ -575,6 +581,7 @@ function formFields(type,row={}){
     (['meal','mealidea','outing'].includes(type)?field('url','Rezeptlink (z. B. Choosy)','url',row.url,'placeholder="https://…" maxlength="1500"',true):'')+
     (['task','routine'].includes(type)?'<label>Wiederholung<select name="repeat">'+(type==='task'?option('none','Einmalig',row.repeat||'none'):'')+Object.entries(intervals).map(([id,label])=>option(id,label,row.repeat||(type==='routine'?'weekly':'none'))).join('')+'</select></label>':'')+
     '<label class="full">Notizen<textarea name="notes" maxlength="1800" placeholder="Details ergänzen">'+escape(row.notes)+'</textarea></label>';
+  if(type==='meal'&&linked())void request('recipes').then(names=>{const list=$('#recipe-names');if(list)list.innerHTML=names.map(name=>'<option value="'+escape(name)+'"></option>').join('');}).catch(()=>{/* Typing a name still works. */});
   $('#fields [name=type]').addEventListener('change',event=>{
     const current=Object.fromEntries(new FormData($('#entry')));
     editing.type=event.target.value;
@@ -618,7 +625,14 @@ $('#entry').addEventListener('submit',async event=>{
     if(!item.date){const input=$('#fields [name=date]');input.setCustomValidity('Bitte wähle ein Startdatum für die Wiederholung.');input.reportValidity();input.addEventListener('input',()=>input.setCustomValidity(''),{once:true});return;}
     item.completed=previous?.completed??[];
   }
-  if(await persist(previous?entries.map(row=>row.id===item.id?item:row):[...entries,item],'Eintrag gespeichert.'))$('#editor').close();
+  const save=async(without=[])=>{
+    const rest=entries.filter(row=>!without.includes(row.id));
+    if(await persist(previous?rest.map(row=>row.id===item.id?item:row):[...rest,item],'Eintrag gespeichert.'))$('#editor').close();
+  };
+  // The plan shared with the Kochbuch has one dish per day.
+  const taken=item.type==='meal'&&linked()?entries.filter(row=>row.type==='meal'&&row.date===item.date&&row.id!==item.id):[];
+  if(taken.length){confirm('Gericht ersetzen?','Am '+dayDate.format(date(item.date))+' steht schon „'+taken.map(row=>row.title).join(', ')+'“. Soll „'+item.title+'“ das ersetzen?',()=>save(taken.map(row=>row.id)));return;}
+  await save();
 });
 function focusTaskCheck(id){
   [...document.querySelectorAll('[data-check]')].find(input=>input.dataset.check===id)?.focus();
@@ -725,6 +739,7 @@ document.addEventListener('click',async event=>{
   if(action==='kiosk-toggle')setKiosk(!kiosk.on);
   if(action==='kiosk-test-saver')showSaver('test');
   if(action==='dashboard'&&dashLinks.some(([path])=>path===value))parent.postMessage({kind:'familyhub-navigate',path:value},location.origin);
+  if(action==='recipe'){const row=entries.find(item=>item.id===value);if(row&&hasRecipe(row))parent.postMessage({kind:'familyhub-navigate',path:'/kochbuch/rezept/'+row.recipe},location.origin);}
   if(action==='edit'){$('#event-details').close();openEditor('',value);}
   if(action==='remove-demo')confirm('Beispieldaten entfernen?','Deine eigenen und bearbeiteten Einträge bleiben erhalten.',()=>persist(entries.filter(row=>!row.demo),'Beispieldaten entfernt.'));
   if(action==='klender-settings'){navigate('settings');$('#klender-form input').focus();}
@@ -856,6 +871,11 @@ function updateMoveChoices(preferred=''){
   $('#move-swap-option').disabled=!targets.length;
   $('#move-target-label').hidden=!targets.length;
   if(!targets.length)$('#move-mode').value='move';
+  // One dish per day in the shared plan: occupied days can only be swapped.
+  const single=linked()&&moveSelection.type==='meal';
+  $('#move-add-option').disabled=single&&!!targets.length;
+  $('#move-add-option').textContent=single?'Auf diesen Tag verschieben':'Zusätzlich auf diesen Tag verschieben';
+  if(single&&targets.length)$('#move-mode').value='swap';
 }
 function openMovePicker(id,day='',preferred=''){
   const row=movableRow(id);if(!row)return;

@@ -1,7 +1,7 @@
-const FH_VERSION='1.5.8';
+const FH_VERSION='1.6.0';
 // Stable element name: an older backend that has not restarted yet still finds the panel.
 const FH_TAG='familyhub-panel';
-const ACTIONS=['snapshot','write','calendar','calendar_remove','shopping/list','shopping/add','shopping/check','settings/todo','weather','settings/weather'];
+const ACTIONS=['snapshot','write','calendar','calendar_remove','shopping/list','shopping/add','shopping/check','settings/todo','weather','settings/weather','recipes'];
 
 class FamilyhubPanel extends HTMLElement {
   set hass(value) {
@@ -65,7 +65,9 @@ class FamilyhubPanel extends HTMLElement {
       if(event.data?.kind==='familyhub-kiosk'){this.setKiosk(!!event.data.on);return;}
       if(event.data?.kind==='familyhub-navigate'){
         const path=event.data.path;
-        if(typeof path!=='string'||!/^\/[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(path))return;
+        if(typeof path!=='string'||!/^\/[a-z0-9-]+(\/[a-z0-9-]+){0,2}$/.test(path))return;
+        // The Kochbuch then offers a way back to Familyhub.
+        if(/^\/kochbuch\/rezept\//.test(path))try{sessionStorage.setItem('kochbuch-von',path.split('/')[3]);}catch{/* Without storage its normal back button remains. */}
         history.pushState(null,'',path);
         window.dispatchEvent(new CustomEvent('location-changed',{detail:{replace:false}}));
         return;

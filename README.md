@@ -4,6 +4,13 @@ Familienplaner als Seitenleisten-Panel für Home Assistant: Wochenkalender mit K
 Personenzuordnung, Essensplan (Do–Mi, verschiebbar), Aufgaben und Routinen mit „Erledigt von“,
 Alexa-Einkaufsliste und Unternehmungen.
 
+## Neu in 1.6.0
+
+- Gemeinsamer Essensplan mit dem [Kochbuch](https://github.com/morpheusdd/Kochbuch) ab Version 0.10.0: Änderungen gelten jeweils auch im anderen, ein Gericht pro Tag. Beim ersten Abgleich werden beide Pläne zusammengeführt, bei Unterschieden gilt das Kochbuch.
+- Gerichte mit Buchsymbol öffnen das Rezept im Kochbuch, von dort geht es in den Kochmodus und zurück. Bearbeiten über den Stift auf der Seite Essensplan.
+- Beim Eintragen werden die Rezeptnamen aus dem Kochbuch vorgeschlagen.
+- Ohne Kochbuch funktioniert der Essensplan wie bisher.
+
 ## Neu in 1.5.8
 
 - Neuer Dienst `familyhub.complete_task`: Automationen können offene Aufgaben als erledigt markieren, z. B. wenn der Wassertank wieder voll oder der Kamera-Akku geladen ist. Titelvergleich genau, Anfang, Ende oder enthält; optional nur Aufgaben von vor heute. Es wird keine Person eingetragen.

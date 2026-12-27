@@ -5,6 +5,7 @@ import asyncio
 from copy import deepcopy
 import json
 from datetime import date as Date
+import logging
 from pathlib import Path
 import re
 import time
@@ -25,7 +26,10 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from datetime import timedelta
 
+from . import mealplan
 from .const import DOMAIN, VERSION, DEFAULT_TODO, DEFAULT_WEATHER
+
+_LOGGER = logging.getLogger(__name__)
 
 HOUSEHOLD = "haushaltszentrale-v1"
 AVATARS = "haushaltszentrale-avatars-v1"
@@ -40,6 +44,10 @@ CALENDAR_MOVES = "familyhub-calendar-moves-v1"
 KEYS = {CALENDAR_MOVES, SHOP_CATEGORIES, CATEGORIES, HOUSEHOLD, AVATARS, PEOPLE, RULES, FEED, SHOP, SHOP_CACHE}
 MEMBERS = {f"member-{number}" for number in range(1, 6)}
 EVENT = "familyhub_updated"
+# Shared meal plan with the Kochbuch integration, if it is installed.
+KOCHBUCH = "kochbuch"
+KOCHBUCH_EVENT = "kochbuch_plan_geaendert"
+KOCHBUCH_BASE = "familyhub-kochbuch-v1"
 
 
 def calendar_url(value):
@@ -130,6 +138,7 @@ class Hub:
         self.revisions = {}
         self.feed_error = ""
         self.feed_attempt = 0
+        self.meal_lock = asyncio.Lock()
 
     async def load(self):
         saved = await self.store.async_load()
@@ -148,6 +157,53 @@ class Hub:
             self.values, self.revisions = next_values, next_revisions
             self.hass.bus.async_fire(EVENT)
             return {"value": value, "revision": self.revisions[key]}
+
+    def kochbuch(self):
+        return self.hass.services.has_service(KOCHBUCH, "plan_setzen")
+
+    async def sync_meals(self, _event=None):
+        """Bring the meals here and the plan in the Kochbuch to the same state."""
+        if not self.kochbuch():
+            return
+        async with self.meal_lock:
+            try:
+                start = (dt_util.now().date() - timedelta(days=400)).isoformat()
+                plan = await self.kochbuch_plan({})
+                household = self.values.get(HOUSEHOLD) or {"version": 1, "entries": []}
+                base = (self.values.get(KOCHBUCH_BASE) or {}).get("days")
+                changes = mealplan.local_changes(household["entries"], plan, base, start)
+                if changes:
+                    plan = await self.kochbuch_plan(changes)
+                seen = {day: mealplan.norm(row["title"]) for day, row in mealplan.meals_by_day(household["entries"]).items()}
+                async with self.lock:
+                    current = self.values.get(HOUSEHOLD) or {"version": 1, "entries": []}
+                    entries = mealplan.apply_plan(current["entries"], plan, start, seen)
+                    update = {}
+                    if entries is not current["entries"]:
+                        update[HOUSEHOLD] = {**current, "entries": entries}
+                        validate_value(HOUSEHOLD, update[HOUSEHOLD])
+                    agreed = {"days": mealplan.agreed(plan, start)}
+                    if agreed != self.values.get(KOCHBUCH_BASE):
+                        update[KOCHBUCH_BASE] = agreed
+                    if update:
+                        next_values = {**self.values, **update}
+                        next_revisions = {**self.revisions, **{key: self.revisions.get(key, 0) + 1 for key in update}}
+                        await self.store.async_save({"values": next_values, "revisions": next_revisions})
+                        self.values, self.revisions = next_values, next_revisions
+                        self.hass.bus.async_fire(EVENT)
+            except Exception as error:  # Familyhub keeps working on its own; the next change tries again.
+                _LOGGER.warning("Essensplan konnte nicht mit dem Kochbuch abgeglichen werden: %s", error)
+
+    async def kochbuch_plan(self, changes):
+        response = await self.hass.services.async_call(KOCHBUCH, "plan_setzen", {"eintraege": changes}, blocking=True, return_response=True)
+        return response["plan"]
+
+    async def recipes(self):
+        """Recipe names for the suggestions while typing a dish."""
+        if not self.kochbuch():
+            return []
+        response = await self.hass.services.async_call(KOCHBUCH, "uebersicht", {}, blocking=True, return_response=True)
+        return sorted((row["titel"] for row in response["rezepte"]), key=str.casefold)
 
     async def fetch_calendar(self, value=None):
         async with self.feed_lock:
@@ -245,6 +301,7 @@ class Hub:
         return {"values": self.values, "revisions": self.revisions,
                 "todo_entity": self.todo_entity(),
                 "weather_entity": self.weather_entity(),
+                "kochbuch": self.kochbuch(),
                 "calendar_error": self.feed_error}
 
     async def shopping(self, operation, payload, user_id):
@@ -347,6 +404,9 @@ async def async_setup_entry(hass, entry):
         embed_iframe=False, require_admin=False,
     )
     entry.async_on_unload(async_track_time_interval(hass, hub.refresh, timedelta(minutes=15)))
+    # The Kochbuch reports every change of its plan, and once when it is ready.
+    entry.async_on_unload(hass.bus.async_listen(KOCHBUCH_EVENT, hub.sync_meals))
+    await hub.sync_meals()
     return True
 
 
@@ -469,6 +529,11 @@ async def ws_hub(hass, connection, msg):
             if key not in KEYS - {FEED, SHOP_CACHE}:
                 raise ValueError("Unbekannter Speicherbereich.")
             result = await hub.write(key, payload.get("value"), payload["revision"])
+            if key == HOUSEHOLD and hub.kochbuch():
+                await hub.sync_meals()
+                result = {"value": hub.values[key], "revision": hub.revisions[key]}
+        elif action == "recipes":
+            result = await hub.recipes()
         elif action == "calendar":
             # Link configuration may be changed by administrators.
             if payload.get("url") and not connection.user.is_admin:
